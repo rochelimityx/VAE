@@ -1,0 +1,36 @@
+defaults:  ##Hydra配置系统的核心部分，定义了这个配置文件默认要加载哪些其它配置文件，以及加载顺序
+  - _self_ ##当前.yaml文件
+  - algo@_global_: vae ##文件夹结构化配置，加载algo（配置组）文件夹下的vae.yaml配置文件，并且把它提升到"全局命名空间下"
+  - override hydra/launcher: submitit_local #Hydra的一个插件，主要作用是提供分布式任务启动能力，尤其适用于在本地或集群环境（Slurm）在启动多进程/多级诶点的任务；简化分布式训练的配置和启动流程
+
+data_path: D:\Python_project\DIDL\data\mnist
+
+
+
+#experiment
+experiment: exp
+# misc
+seed: 0
+device: cuda:0
+use_tb: True
+use_wandb: True
+log: log
+num_epochs: 100
+lr: 1e-3
+
+# hydra框架用来管理实验目录结构和任务资源调度的部分
+hydra:   #顶层命名空间，Hydra的配置根节点
+  run:   #用于单次运行（non-sweep)时输出目录的配置
+    dir: ${log}/${experiment}/${now:%Y.%m.%d}/${now:%H%M%S}
+  sweep: #用于超参数搜索、批量实验（sweeps）的目录设置
+    dir: ./exp/${now:%Y.%m.%d}/${now:%H%M%S}_{experiment} #sweep根目录模版
+    subdir: ${hydra.job.num} #为每个sweep任务再创建一个子目录，${hydra.job.num}是Hydra分配的job编号，保证每个任务输出互不覆盖
+  launcher: #这些配置暂时不需要关心
+    timeout_min: 4300 #任务的超时时间/min
+    cpus_per_task: 10 #每个任务请求的CPU核心数
+    gpus_per_node: 1 #每个节点上要分配的GPU数量
+    tasks_per_node: 1 #每个节点上运行多少个任务
+    mem_gb: 160 #为任务请求的内存大小/Gb
+    nodes: 1 #请求分配的节点数量；1表示只占用一个物理/虚拟节点。如果要做多级诶到哪分布式训练，设为>1.
+    submitit_folder: ./exp/${now:%Y.%m.%d}/${now:%H%M%S}_{experiment}/.slurm #submitit用来写 作业脚本，日志，临时文件，把它们放在实验目录下便于追踪和调试
+
